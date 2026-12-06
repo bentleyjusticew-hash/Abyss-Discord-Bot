@@ -35,9 +35,12 @@ const commands = [
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
 ].map(c => c.toJSON());
 
-const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers]
-});
+const intents = [GatewayIntentBits.Guilds];
+// The privileged member intent is only requested when welcome messages are explicitly enabled.
+if (process.env.ENABLE_WELCOME_MESSAGES === "true") {
+  intents.push(GatewayIntentBits.GuildMembers);
+}
+const client = new Client({ intents });
 
 function embed(title, description) {
   return new EmbedBuilder().setColor(RED).setTitle(title).setDescription(description)
@@ -79,8 +82,18 @@ client.once("ready", async () => {
   console.log("Abyss Bot online as " + client.user.tag);
   try {
     const rest = new REST({version:"10"}).setToken(process.env.DISCORD_TOKEN);
-    await rest.put(Routes.applicationCommands(client.user.id), {body:commands});
-    console.log("Global slash commands registered.");
+    const guildId = process.env.GUILD_ID;
+    const commandRoute = guildId
+      ? Routes.applicationGuildCommands(client.user.id, guildId)
+      : Routes.applicationCommands(client.user.id);
+    const registered = await rest.put(commandRoute, {body:commands});
+    console.log(
+      (guildId ? "Guild" : "Global") + " slash commands registered: " +
+      (Array.isArray(registered) ? registered.length : commands.length)
+    );
+    if (!guildId) {
+      console.log("Tip: set GUILD_ID to your Discord server ID for near-instant command updates.");
+    }
   } catch (error) {
     console.error("Slash command registration failed:", error.message);
   }
