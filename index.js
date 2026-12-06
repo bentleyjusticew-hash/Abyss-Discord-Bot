@@ -13,6 +13,7 @@ const APK_URL = "https://github.com/bentleyjusticew-hash/Abyss-launcher/releases
 const ANDROID_RELEASE_URL = "https://github.com/bentleyjusticew-hash/Abyss-launcher/releases/tag/v1.0.4-android-build.2";
 const WINDOWS_URL = "https://github.com/bentleyjusticew-hash/Abyss-launcher/releases/latest/download/Abyss-Client-Setup.exe";
 const RED = 0xB51F2B;
+const GUILD_ID = "1578983116750590062";
 
 const commands = [
   new SlashCommandBuilder().setName("ask").setDescription("Ask the built-in Abyss help assistant.")
@@ -78,7 +79,7 @@ client.once("ready", async () => {
   console.log("Abyss Bot online as " + client.user.tag);
   try {
     const rest = new REST({version:"10"}).setToken(process.env.DISCORD_TOKEN);
-    const guildId = process.env.GUILD_ID;
+    const guildId = GUILD_ID;
     const commandRoute = guildId
       ? Routes.applicationGuildCommands(client.user.id, guildId)
       : Routes.applicationCommands(client.user.id);
