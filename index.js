@@ -107,15 +107,23 @@ client.on("guildMemberAdd", async member => {
 
 client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
+
+  // Acknowledge immediately so Discord's 3-second interaction deadline is met.
+  try {
+    await interaction.deferReply({ephemeral: interaction.commandName !== "ask" && interaction.commandName !== "announce"});
+  } catch (error) {
+    console.error("Could not acknowledge interaction:", error.message);
+    return;
+  }
+
   try {
     if (interaction.commandName === "ask") {
       const question = interaction.options.getString("question", true).trim();
-      if (!question) return interaction.reply({content:"Please enter a question.",ephemeral:true});
-      return interaction.reply({embeds:[embed("Abyss Help",builtInAnswer(question))]});
+      return interaction.editReply({embeds:[embed("Abyss Help", question ? builtInAnswer(question) : "Please enter a question.")]});
     }
 
     if (interaction.commandName === "help") {
-      return interaction.reply({ephemeral:true,embeds:[embed("Abyss Bot — Help",
+      return interaction.editReply({embeds:[embed("Abyss Bot — Help",
         "**Built-in help**\n/ask — Ask common Abyss questions\n/faq — Quick troubleshooting\n/support — Get support details\n\n**Abyss Manager**\n/download — Official downloads\n/version — Latest release\n/updates — Release notes\n/announce — Admin announcement")]});
     }
 
@@ -125,11 +133,10 @@ client.on("interactionCreate", async interaction => {
       if (platform === "android" || platform === "all") lines.push("**Android APK:** [Download APK](" + APK_URL + ") · [Release page](" + ANDROID_RELEASE_URL + ")");
       if (platform === "windows" || platform === "all") lines.push("**Windows:** [Download installer](" + WINDOWS_URL + ")");
       lines.push("\nOnly install builds from official Abyss GitHub releases.");
-      return interaction.reply({ephemeral:true,embeds:[embed("Abyss Launcher Downloads",lines.join("\n"))]});
+      return interaction.editReply({embeds:[embed("Abyss Launcher Downloads",lines.join("\n"))]});
     }
 
     if (interaction.commandName === "version" || interaction.commandName === "updates") {
-      await interaction.deferReply();
       try {
         const release = await latestRelease();
         const tag = release.tag_name || release.name || "Latest";
@@ -141,7 +148,8 @@ client.on("interactionCreate", async interaction => {
         const notes = (release.body || "No release notes were provided.").trim().slice(0,3300);
         return interaction.editReply({embeds:[embed("Release notes — " + tag,
           notes + "\n\n[View release on GitHub](" + release.html_url + ")")]});
-      } catch {
+      } catch (error) {
+        console.error("GitHub release lookup failed:", error.message);
         return interaction.editReply("I couldn't check GitHub releases right now. Please try again.");
       }
     }
@@ -154,34 +162,36 @@ client.on("interactionCreate", async interaction => {
         client:"Refresh the page, check your connection, and try another supported client version. If it continues, report the client version, browser, and error in the support channel.",
         bug:"In the support channel, explain what you expected, what happened, your device/browser, and any error message. Do not include passwords or tokens."
       };
-      return interaction.reply({ephemeral:true,embeds:[embed("Abyss FAQ",answers[topic])]});
+      return interaction.editReply({embeds:[embed("Abyss FAQ",answers[topic] || "Choose a valid FAQ topic.")]});
     }
 
     if (interaction.commandName === "support") {
-      return interaction.reply({ephemeral:true,embeds:[embed("Abyss Support",
+      return interaction.editReply({embeds:[embed("Abyss Support",
         "Describe the issue in the server's support channel. Include your device, browser or Minecraft version, what you tried, and the exact error if available.\n\n**Security:** Never post passwords, API keys, or bot tokens.")]});
     }
 
     if (interaction.commandName === "announce") {
       if (!interaction.memberPermissions || !interaction.memberPermissions.has(PermissionFlagsBits.Administrator)) {
-        return interaction.reply({content:"Only server administrators can use this command.",ephemeral:true});
+        return interaction.editReply("Only server administrators can use this command.");
       }
       const message = interaction.options.getString("message",true);
       const chosen = interaction.options.getChannel("channel");
       const channelId = chosen ? chosen.id : process.env.ANNOUNCEMENT_CHANNEL_ID;
-      if (!channelId) return interaction.reply({content:"Select a channel with /announce or configure ANNOUNCEMENT_CHANNEL_ID.",ephemeral:true});
+      if (!channelId) return interaction.editReply("Select a channel with /announce or configure ANNOUNCEMENT_CHANNEL_ID.");
+      if (!interaction.guild) return interaction.editReply("This command can only be used in a server.");
       const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
-      if (!channel || !channel.isTextBased() || !channel.permissionsFor(client.user).has("SendMessages")) {
-        return interaction.reply({content:"I can't send messages in that channel. Check the channel and bot permissions.",ephemeral:true});
+      const permissions = channel && channel.isTextBased() ? channel.permissionsFor(client.user) : null;
+      if (!channel || !channel.isTextBased() || !permissions || !permissions.has(PermissionFlagsBits.SendMessages)) {
+        return interaction.editReply("I can't send messages in that channel. Check the channel and bot permissions.");
       }
       await channel.send({embeds:[embed("Abyss Announcement",message)]});
-      return interaction.reply({content:"Announcement posted in " + channel.toString() + ".",ephemeral:true});
+      return interaction.editReply("Announcement posted in " + channel.toString() + ".");
     }
+
+    return interaction.editReply("I don't recognize that command. Use /help.");
   } catch (error) {
-    console.error("Command failed:", error);
-    const message = "Something went wrong while running that command. Please try again.";
-    if (interaction.deferred || interaction.replied) await interaction.followUp({content:message,ephemeral:true}).catch(() => {});
-    else await interaction.reply({content:message,ephemeral:true}).catch(() => {});
+    console.error("Command failed (" + interaction.commandName + "):", error);
+    await interaction.editReply("Something went wrong while running that command. Please try again.").catch(() => {});
   }
 });
 
