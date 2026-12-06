@@ -2,16 +2,12 @@ const {
   Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder,
   PermissionFlagsBits, EmbedBuilder
 } = require("discord.js");
-const OpenAI = require("openai");
 
-for (const key of ["DISCORD_TOKEN", "OPENAI_API_KEY"]) {
-  if (!process.env[key]) {
-    console.error("Missing required environment variable: " + key);
-    process.exit(1);
-  }
+if (!process.env.DISCORD_TOKEN) {
+  console.error("Missing required environment variable: DISCORD_TOKEN");
+  process.exit(1);
 }
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const GITHUB_REPO = "bentleyjusticew-hash/Abyss-launcher";
 const APK_URL = "https://github.com/bentleyjusticew-hash/Abyss-launcher/releases/download/v1.0.4-android-build.2/app-debug.apk";
 const ANDROID_RELEASE_URL = "https://github.com/bentleyjusticew-hash/Abyss-launcher/releases/tag/v1.0.4-android-build.2";
@@ -19,8 +15,9 @@ const WINDOWS_URL = "https://github.com/bentleyjusticew-hash/Abyss-launcher/rele
 const RED = 0xB51F2B;
 
 const commands = [
-  new SlashCommandBuilder().setName("ask").setDescription("Ask Abyss AI a question.")
-    .addStringOption(o => o.setName("question").setDescription("What do you need help with?").setRequired(true).setMaxLength(1500)),
+  new SlashCommandBuilder().setName("ask").setDescription("Ask the built-in Abyss help assistant.")
+    .addStringOption(o => o.setName("question").setDescription("What do you need help with?")
+      .setRequired(true).setMaxLength(1500)),
   new SlashCommandBuilder().setName("help").setDescription("Show Abyss Bot commands and features."),
   new SlashCommandBuilder().setName("download").setDescription("Get official Abyss Launcher downloads.")
     .addStringOption(o => o.setName("platform").setDescription("Choose your platform.").setRequired(true)
@@ -29,7 +26,8 @@ const commands = [
   new SlashCommandBuilder().setName("updates").setDescription("Read the latest Abyss Launcher release notes."),
   new SlashCommandBuilder().setName("faq").setDescription("Get quick answers to common Abyss questions.")
     .addStringOption(o => o.setName("topic").setDescription("Choose a help topic.").setRequired(true)
-      .addChoices({name:"Install Android app",value:"android"},{name:"Install Windows app",value:"windows"},{name:"Minecraft client not loading",value:"client"},{name:"Report a bug",value:"bug"})),
+      .addChoices({name:"Install Android app",value:"android"},{name:"Install Windows app",value:"windows"},
+        {name:"Minecraft client not loading",value:"client"},{name:"Report a bug",value:"bug"})),
   new SlashCommandBuilder().setName("support").setDescription("Get help with Abyss Launcher or the bot."),
   new SlashCommandBuilder().setName("announce").setDescription("Post an official announcement (admin only).")
     .addStringOption(o => o.setName("message").setDescription("Announcement text.").setRequired(true).setMaxLength(1800))
@@ -52,6 +50,29 @@ async function latestRelease() {
   });
   if (!response.ok) throw new Error("GitHub API status " + response.status);
   return response.json();
+}
+
+function builtInAnswer(question) {
+  const q = question.toLowerCase();
+  if (/download|install|apk|android/.test(q)) {
+    return "For Android, use /download and choose **Android APK**. Install only builds from the official Abyss GitHub releases.";
+  }
+  if (/windows|pc|computer|installer/.test(q)) {
+    return "For Windows, use /download and choose **Windows installer**. Run the installer from the official Abyss GitHub release.";
+  }
+  if (/version|latest|update|release/.test(q)) {
+    return "Use /version to check the latest release or /updates to read its release notes.";
+  }
+  if (/lag|freeze|slow|performance/.test(q)) {
+    return "Try closing extra browser tabs and apps, refreshing the launcher, and checking that your browser is up to date. If it continues, use /support and include your device and browser.";
+  }
+  if (/client|minecraft|eagler|load|black screen/.test(q)) {
+    return "Try refreshing the page, checking your connection, and selecting another supported client version. If it still fails, use /support and include the client version and exact error.";
+  }
+  if (/bug|crash|error|broken/.test(q)) {
+    return "Use /support to report it. Include what you expected, what happened, your device/browser, and the exact error. Never include passwords or tokens.";
+  }
+  return "I can answer common Abyss questions without an AI service. Try /help, /download, /version, /updates, /faq, or /support.";
 }
 
 client.once("ready", async () => {
@@ -80,28 +101,12 @@ client.on("interactionCreate", async interaction => {
     if (interaction.commandName === "ask") {
       const question = interaction.options.getString("question", true).trim();
       if (!question) return interaction.reply({content:"Please enter a question.",ephemeral:true});
-      await interaction.deferReply();
-      const result = await openai.responses.create({
-        model:"gpt-4.1-mini",
-        instructions:[
-          "You are Abyss AI, a helpful assistant for the Abyss Launcher and Minecraft community.",
-          "Be friendly, clear, concise, and age-appropriate; community members may be minors.",
-          "Help with Abyss Launcher, Minecraft, basic troubleshooting, and general questions.",
-          "Do not facilitate violence, wrongdoing, dangerous challenges, self-harm, or sexual content.",
-          "Never ask anyone to share passwords, Discord tokens, API keys, or other secrets.",
-          "For current release information, direct users to /version or /updates."
-        ].join(" "),
-        input:question,
-        max_output_tokens:500
-      });
-      const answer = (result.output_text || "I couldn't generate an answer just now. Please try again.").slice(0,1900);
-      await interaction.editReply(answer);
-      return;
+      return interaction.reply({embeds:[embed("Abyss Help",builtInAnswer(question))]});
     }
 
     if (interaction.commandName === "help") {
       return interaction.reply({ephemeral:true,embeds:[embed("Abyss Bot — Help",
-        "**Abyss AI**\n/ask — Ask the AI assistant\n/faq — Quick troubleshooting\n/support — Get support details\n\n**Abyss Manager**\n/download — Official downloads\n/version — Latest release\n/updates — Release notes\n/announce — Admin announcement")]});
+        "**Built-in help**\n/ask — Ask common Abyss questions\n/faq — Quick troubleshooting\n/support — Get support details\n\n**Abyss Manager**\n/download — Official downloads\n/version — Latest release\n/updates — Release notes\n/announce — Admin announcement")]});
     }
 
     if (interaction.commandName === "download") {
@@ -126,7 +131,7 @@ client.on("interactionCreate", async interaction => {
         const notes = (release.body || "No release notes were provided.").trim().slice(0,3300);
         return interaction.editReply({embeds:[embed("Release notes — " + tag,
           notes + "\n\n[View release on GitHub](" + release.html_url + ")")]});
-      } catch (error) {
+      } catch {
         return interaction.editReply("I couldn't check GitHub releases right now. Please try again.");
       }
     }
