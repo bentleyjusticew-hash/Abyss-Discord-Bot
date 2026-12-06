@@ -41,7 +41,7 @@ Never share tokens or API keys in chat, source code, screenshots, or public repo
 3. Under OAuth2 > URL Generator, select the bot and applications.commands scopes.
 4. Grant View Channels, Send Messages, Embed Links, and Read Message History.
 5. Open the generated invite URL and add the bot to your server.
-6. Enable Server Members Intent in Bot settings only if you want welcome messages. The bot also needs access to the welcome channel.
+6. In Bot settings, enable **Server Members Intent** because this version requests it for the optional welcome-message feature. Set WELCOME_CHANNEL_ID in the host to the welcome channel ID if you want welcome messages. The bot also needs access to that channel.
 
 Slash commands register globally when the bot starts. Newly registered global commands may take a little time to appear.
 
