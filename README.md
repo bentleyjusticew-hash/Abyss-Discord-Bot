@@ -27,7 +27,9 @@ Set these in your hosting dashboard. Do not put real values in GitHub.
 | Variable | Required | Purpose |
 |---|---|---|
 | DISCORD_TOKEN | Yes | Discord bot token |
-| WELCOME_CHANNEL_ID | No | Channel for welcome messages |
+| GUILD_ID | No | Your Discord server ID; enables near-instant server-specific slash commands |
+| ENABLE_WELCOME_MESSAGES | No | Set to true only if Server Members Intent is enabled in the Developer Portal |
+| WELCOME_CHANNEL_ID | No | Channel for welcome messages (requires ENABLE_WELCOME_MESSAGES=true) |
 | ANNOUNCEMENT_CHANNEL_ID | No | Default channel for /announce |
 
 Only the Discord bot token is required. Remove any obsolete AI-related environment entries from your hosting panel.
@@ -41,16 +43,16 @@ Never share your Discord token in chat, source code, screenshots, or public repo
 3. Under OAuth2 > URL Generator, select the bot and applications.commands scopes.
 4. Grant View Channels, Send Messages, Embed Links, and Read Message History.
 5. Open the generated invite URL and add the bot to your server.
-6. In Bot settings, enable **Server Members Intent** for the optional welcome-message feature. Set WELCOME_CHANNEL_ID in the host if you want welcome messages. The bot also needs access to that channel.
-
-Slash commands register globally when the bot starts. Newly registered global commands may take a little time to appear.
+6. Re-invite the bot if necessary using BOTH OAuth2 scopes: **bot** and **applications.commands**. This scope is required for slash commands to appear.
+7. To make commands appear quickly in one server, enable Developer Mode in Discord, copy your server ID, and set GUILD_ID in the host. The bot will register commands directly to that server. If GUILD_ID is omitted, commands register globally and may take longer to appear.
+8. Welcome messages are off by default. To enable them, turn on **Server Members Intent** in the Developer Portal, set ENABLE_WELCOME_MESSAGES=true and set WELCOME_CHANNEL_ID.
 
 ## Deploy
 
 1. Connect this GitHub repository to your Node.js host.
 2. Set the start command to npm start.
 3. Use Node.js 20 or newer.
-4. Add only DISCORD_TOKEN as a required secret. Optional channel IDs can be added if needed.
+4. Add DISCORD_TOKEN as the only required secret. Set GUILD_ID to your server ID for fast slash-command registration.
 5. Deploy and check logs for the message "Abyss Bot online".
 
 GitHub stores the code; it does not run the bot. A separate host must run the process. Free hosting plans may have usage limits or change their terms.
