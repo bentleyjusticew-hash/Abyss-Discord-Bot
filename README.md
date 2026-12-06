@@ -1,6 +1,6 @@
 # Abyss Discord Bot
 
-Abyss Bot provides built-in help and Abyss Launcher community tools. It does **not** use OpenAI or require an OpenAI API key.
+Abyss Bot provides built-in help and Abyss Launcher community tools. It runs without any external AI service.
 
 ## Features
 
@@ -30,7 +30,7 @@ Set these in your hosting dashboard. Do not put real values in GitHub.
 | WELCOME_CHANNEL_ID | No | Channel for welcome messages |
 | ANNOUNCEMENT_CHANNEL_ID | No | Default channel for /announce |
 
-**OPENAI_API_KEY is not used and does not need to be configured.** Remove any old OPENAI_API_KEY environment entry from your hosting panel.
+Only the Discord bot token is required. Remove any obsolete AI-related environment entries from your hosting panel.
 
 Never share your Discord token in chat, source code, screenshots, or public repositories. If it is exposed, regenerate it.
 
