@@ -35,12 +35,8 @@ const commands = [
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
 ].map(c => c.toJSON());
 
-const intents = [GatewayIntentBits.Guilds];
-// The privileged member intent is only requested when welcome messages are explicitly enabled.
-if (process.env.ENABLE_WELCOME_MESSAGES === "true") {
-  intents.push(GatewayIntentBits.GuildMembers);
-}
-const client = new Client({ intents });
+// Keep the bot on non-privileged intents so it can start without portal intent approval.
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
 function embed(title, description) {
   return new EmbedBuilder().setColor(RED).setTitle(title).setDescription(description)
@@ -189,6 +185,6 @@ client.on("interactionCreate", async interaction => {
 });
 
 client.login(process.env.DISCORD_TOKEN).catch(error => {
-  console.error("Discord login failed. Check DISCORD_TOKEN:", error.message);
+  console.error("Discord login failed. Check DISCORD_TOKEN and bot configuration:", error.message);
   process.exit(1);
 });
